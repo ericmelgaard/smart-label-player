@@ -2,7 +2,23 @@
 # Run it yourself; it asks for your password in the terminal and never prints the token.
 $root = Split-Path $PSScriptRoot -Parent
 $cfgPath = Join-Path $root '.aims.json'
-$cfg = Get-Content $cfgPath -Raw | ConvertFrom-Json
+if (Test-Path $cfgPath) {
+  $cfg = Get-Content $cfgPath -Raw | ConvertFrom-Json
+} else {
+  $cfg = [pscustomobject]@{ base = ''; company = ''; store = '001'; token = '' }
+}
+# Ask for anything missing or still a placeholder from .aims.example.json.
+foreach ($p in @(
+    @{ name = 'base';    prompt = 'AIMS base URL (e.g. https://<host>/common)' },
+    @{ name = 'company'; prompt = 'AIMS company code' })) {
+  $v = $cfg.($p.name)
+  if (-not $v -or $v -match '<') {
+    $v = (Read-Host $p.prompt).Trim()
+    if (-not $v) { Write-Host "$($p.name) is required."; exit 1 }
+    $cfg | Add-Member -NotePropertyName $p.name -NotePropertyValue $v -Force
+  }
+}
+if (-not ($cfg.PSObject.Properties.Name -contains 'token')) { $cfg | Add-Member -NotePropertyName token -NotePropertyValue '' }
 
 $user = Read-Host 'AIMS username (email)'
 $secure = Read-Host 'AIMS password' -AsSecureString
