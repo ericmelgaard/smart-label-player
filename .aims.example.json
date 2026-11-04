@@ -1,0 +1,5 @@
+{
+  "base": "https://<your-aims-host>/common",
+  "company": "<COMPANY_CODE>",
+  "token": "<paste access_token here, in .aims.json, not this file>"
+}

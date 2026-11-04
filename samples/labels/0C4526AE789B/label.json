@@ -1,0 +1,155 @@
+{
+  "labelCode": "0C4526AE789B",
+  "updateStatus": "SUCCESS",
+  "articleList": [
+    {
+      "articleId": "00110152",
+      "articleName": "Boiled Egg",
+      "nfcUrl": null,
+      "data": {
+        "ITEM_NAME": "Boiled Egg",
+        "STORE_CODE": "001",
+        "INTEGRATION": "IMS",
+        "INT_ITEM_ID": "10152",
+        "LIST_PRICE": "1.99",
+        "UNIT_PRICE": "1.99",
+        "ITEM_DESCRIPTION": "",
+        "CALORIES": "0",
+        "PORTION": "",
+        "INGREDIENTS": "",
+        "ALLERGENS": "",
+        "ITEM_ID": "00110152",
+        "regenerateInputBatchId": "d0e1dc35-d948-411f-a05c-38fb3b979854"
+      }
+    },
+    {
+      "articleId": "00110645",
+      "articleName": "October 24th Test",
+      "nfcUrl": null,
+      "data": {
+        "ITEM_NAME": "October 24th Test",
+        "STORE_CODE": "001",
+        "INTEGRATION": "IMS",
+        "INT_ITEM_ID": "10645",
+        "LIST_PRICE": "1.99",
+        "UNIT_PRICE": "1.99",
+        "ITEM_DESCRIPTION": "Testing",
+        "CALORIES": "0",
+        "PORTION": "",
+        "INGREDIENTS": "",
+        "ALLERGENS": "",
+        "ITEM_ID": "00110645",
+        "regenerateInputBatchId": "d0e1dc35-d948-411f-a05c-38fb3b979854"
+      }
+    },
+    {
+      "articleId": "00111109",
+      "articleName": "October 28th Test",
+      "nfcUrl": null,
+      "data": {
+        "ITEM_NAME": "October 28th Test",
+        "STORE_CODE": "001",
+        "INTEGRATION": "IMS",
+        "INT_ITEM_ID": "11109",
+        "LIST_PRICE": "1.99",
+        "UNIT_PRICE": "1.99",
+        "ITEM_DESCRIPTION": "Test!",
+        "CALORIES": "0",
+        "PORTION": "",
+        "INGREDIENTS": "",
+        "ALLERGENS": "",
+        "ITEM_ID": "00111109",
+        "regenerateInputBatchId": "d0e1dc35-d948-411f-a05c-38fb3b979854"
+      }
+    },
+    {
+      "articleId": "001143",
+      "articleName": "Pricing Update Testing",
+      "nfcUrl": null,
+      "data": {
+        "ITEM_NAME": "Pricing Update Testing",
+        "STORE_CODE": "001",
+        "INTEGRATION": "IMS",
+        "INT_ITEM_ID": "143",
+        "UNIT_PRICE": "1.99",
+        "ITEM_DESCRIPTION": "This is a great description!",
+        "CALORIES": "100",
+        "PORTION": null,
+        "INGREDIENTS": "null",
+        "ALLERGENS": "bread",
+        "ITEM_ID": "001143",
+        "regenerateInputBatchId": "d0e1dc35-d948-411f-a05c-38fb3b979854"
+      }
+    },
+    {
+      "articleId": "001145",
+      "articleName": "Converge Created Item",
+      "nfcUrl": null,
+      "data": {
+        "ITEM_NAME": "Converge Created Item",
+        "STORE_CODE": "001",
+        "INTEGRATION": "IMS",
+        "INT_ITEM_ID": "145",
+        "UNIT_PRICE": "1.99",
+        "ITEM_DESCRIPTION": "Test",
+        "CALORIES": "1",
+        "PORTION": "",
+        "INGREDIENTS": "",
+        "ALLERGENS": "1",
+        "ITEM_ID": "001145",
+        "regenerateInputBatchId": "d0e1dc35-d948-411f-a05c-38fb3b979854"
+      }
+    },
+    {
+      "articleId": "001147",
+      "articleName": "Converge Created Item",
+      "nfcUrl": null,
+      "data": {
+        "ITEM_NAME": "Converge Created Item",
+        "STORE_CODE": "001",
+        "INTEGRATION": "IMS",
+        "INT_ITEM_ID": "147",
+        "UNIT_PRICE": "1.99",
+        "ITEM_DESCRIPTION": "Test",
+        "CALORIES": "1",
+        "PORTION": "",
+        "INGREDIENTS": "",
+        "ALLERGENS": "1",
+        "ITEM_ID": "001147",
+        "regenerateInputBatchId": "d0e1dc35-d948-411f-a05c-38fb3b979854"
+      }
+    }
+  ],
+  "lastResponseTime": "2026-10-28 14:53:29.73348",
+  "battery": "GOOD",
+  "batteryLevel": "FF",
+  "signal": "GOOD",
+  "dataChannelRssi": -69,
+  "gateway": {
+    "name": "D02544FFFE213EBE",
+    "lastConnectionDate": "2026-10-28 14:52:33"
+  },
+  "type": "NEWTON_7_5_4C_NFC",
+  "firmwareVersion": "34",
+  "firmwareVersionIC": "",
+  "networkStatus": true,
+  "position": [
+    {
+      "floor": "",
+      "shelfId": "",
+      "shelfFloor": 0,
+      "order": 0
+    }
+  ],
+  "templateName": [
+    "SJFU_7_5_TEST_COMPANY_WNDD.xsl"
+  ],
+  "temperature": 25,
+  "powerRailCtrlId": null,
+  "isRailTag": false,
+  "errorStatus": null,
+  "isWifiTag": false,
+  "ssid": null,
+  "additionalBattery": null,
+  "additionalBatteryLevel": null
+}

@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?><fo:root xmlns:fo="http://www.w3.org/1999/XSL/Format" xmlns:ext="http://exslt.org/common" xmlns:svg="http://www.w3.org/2000/svg" xmlns:dgext="xalan://com.diatoz.graphics.GraphicsUtils"><fo:layout-master-set><fo:simple-page-master master-name="simpleA4" page-height="300px" page-width="400px"><fo:region-body /></fo:simple-page-master></fo:layout-master-set><fo:page-sequence master-reference="simpleA4"><fo:flow flow-name="xsl-region-body"><fo:block-container position="absolute" overflow="hidden" width="400px" height="300px" top="0px" left="0px" color="#000000" background-color="#FFFFFF"><fo:block line-height="0.9"><fo:instream-foreign-object><svg version="1.1" width="400" height="300" viewBox="0 0 400 300" xml:space="preserve" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+
+
+
+	<g id="1738696973964" transform="translate(197 56)">
+		<rect opacity="0" fill="rgb(255,255,255)" x="-110" y="-19" width="219" height="36" />
+		<text id="0" xml:space="preserve" font-family="'Arial'" font-size="20" letter-spacing="0em" style="stroke: none; stroke-width: 1; stroke-dasharray: none; stroke-linecap: butt; stroke-linejoin: miter; stroke-miterlimit: 4; fill: rgb(0,0,0); fill-rule: nonzero;  white-space: pre;" text-rendering="optimizeLegibility"><tspan x="-109.48" y="-0.42">Hello I am page 1</tspan></text>
+	</g>
+	<g id="1738697016248" transform="translate(189 131)">
+		<rect opacity="0" fill="rgb(255,255,255)" x="-103" y="-19" width="205" height="36" />
+		<text id="0" xml:space="preserve" font-family="'Arial'" font-size="20" letter-spacing="0em" style="stroke: none; stroke-width: 1; stroke-dasharray: none; stroke-linecap: butt; stroke-linejoin: miter; stroke-miterlimit: 4; fill: rgb(0,0,0); fill-rule: nonzero;  white-space: pre;" text-rendering="optimizeLegibility"><svg:tspan text-anchor="start" x="-103" y="-0.42">Herb Roasted Chicken</svg:tspan></text>
+	</g>
+	<g id="1738697024770" transform="translate(195 193)">
+		<rect opacity="0" fill="rgb(255,255,255)" x="-141" y="-19" width="281" height="36" />
+		<text id="0" xml:space="preserve" font-family="'Arial'" font-size="20" letter-spacing="0em" style="stroke: none; stroke-width: 1; stroke-dasharray: none; stroke-linecap: butt; stroke-linejoin: miter; stroke-miterlimit: 4; fill: rgb(0,0,0); fill-rule: nonzero;  white-space: pre;" text-rendering="optimizeLegibility"><svg:tspan text-anchor="start" x="-141" y="-0.42">Free-range chicken with</svg:tspan></text>
+	</g>
+</svg></fo:instream-foreign-object></fo:block></fo:block-container></fo:flow></fo:page-sequence></fo:root>

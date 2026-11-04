@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Label Player</title>
+<style>
+  :root { --bg: #f4f5f7; --panel: #fff; --text: #1d2330; --muted: #667085; --line: #d9dde5; --accent: #2457d6; --warn: #9a5b00; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: var(--text); background: var(--bg); }
+  header { padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0 12px 0 0; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; padding: 16px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tabs button { border: 1px solid var(--line); background: var(--panel); padding: 6px 12px; border-radius: 6px; cursor: pointer; font: inherit; }
+  .tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .stage { background: #3a3f4a; border-radius: 10px; padding: 32px; display: flex; min-height: 360px; overflow: auto; }
+  .bezel { margin: auto; flex: none; background: #e9eaec; padding: 14px; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.35); }
+  #label { line-height: 0; background: #fff; }
+  #label svg { display: block; }
+  .meta { color: var(--muted); margin-top: 8px; font-size: 13px; }
+  .warn { color: var(--warn); margin-top: 6px; font-size: 13px; }
+  .error { color: #b42318; white-space: pre-wrap; margin-top: 8px; }
+  aside { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  aside label { font-weight: 600; font-size: 13px; }
+  textarea { width: 100%; min-height: 420px; font: 12px/1.45 ui-monospace, Consolas, monospace; border: 1px solid var(--line); border-radius: 6px; padding: 8px; resize: vertical; }
+  button.primary { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 8px 14px; font: inherit; cursor: pointer; }
+  select, input[type=file] { font: inherit; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Smart Label Player</h1>
+  <label>Template <input type="file" id="templateFile" accept=".json,.xsl,.xml,.txt"></label>
+  <label>Zoom
+    <select id="zoom"><option value="1">100%</option><option value="1.5" selected>150%</option><option value="2">200%</option></select>
+  </label>
+  <span id="templateInfo" class="meta"></span>
+</header>
+<main>
+  <section>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="stage"><div class="bezel"><div id="label"></div></div></div>
+    <div class="meta" id="meta"></div>
+    <div id="warnings"></div>
+    <div class="error" id="error"></div>
+  </section>
+  <aside>
+    <label for="input">Preview input (device, dayparts and their products)</label>
+    <textarea id="input" spellcheck="false"></textarea>
+    <div><button class="primary" id="apply">Render</button></div>
+  </aside>
+</main>
+<script src="smart-label-player.js"></script>
+<script>
+  var labelEl = document.getElementById('label');
+  var player = SmartLabelPlayer.create(labelEl);
+  var state = { input: null, page: null, loaded: false };
+
+  function $(id) { return document.getElementById(id); }
+  function showError(e) { $('error').textContent = e ? (e.message || String(e)) : ''; }
+
+  function loadTemplate(text) {
+    $('templateInfo').textContent = 'Loading template…';
+    Promise.resolve().then(function () { return player.load(text); }).then(function (info) {
+      state.loaded = true;
+      $('templateInfo').textContent = info.pages.length + ' page(s) · fonts measured: ' +
+        (info.stats.measuredFonts.join(', ') || 'none (Arial estimate)');
+      showError(null);
+      draw();
+    }).catch(showError);
+  }
+
+  function readInput() {
+    try { state.input = JSON.parse($('input').value); showError(null); return true; }
+    catch (e) { showError('Input JSON: ' + e.message); return false; }
+  }
+
+  function drawTabs() {
+    var tabs = $('tabs');
+    tabs.textContent = '';
+    (state.input.dayparts || []).forEach(function (d) {
+      var b = document.createElement('button');
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(d.page === state.page));
+      b.textContent = (d.name || 'Page ' + d.page) + ' · p' + d.page;
+      b.onclick = function () { state.page = d.page; draw(); };
+      tabs.appendChild(b);
+    });
+  }
+
+  function draw() {
+    if (!state.input || !state.loaded) return;
+    var dayparts = state.input.dayparts || [];
+    if (!dayparts.some(function (d) { return d.page === state.page; })) state.page = dayparts.length ? dayparts[0].page : 1;
+    drawTabs();
+    var daypart = dayparts.filter(function (d) { return d.page === state.page; })[0] || { page: state.page, products: [] };
+    $('warnings').textContent = '';
+    try {
+      var result = player.render({ page: daypart.page, products: daypart.products, device: state.input.device });
+      var zoom = Number($('zoom').value);
+      result.svg.style.width = (Number(result.svg.getAttribute('width')) * zoom) + 'px';
+      result.svg.style.height = (Number(result.svg.getAttribute('height')) * zoom) + 'px';
+      var pageInfo = player.pages.filter(function (p) { return p.page === daypart.page; })[0];
+      var device = state.input.device || {};
+      var size = result.svg.getAttribute('width') + '×' + result.svg.getAttribute('height') + ' px';
+      if (device.dpi) size += ' (' + (result.svg.getAttribute('width') / device.dpi).toFixed(2) + '″ × ' + (result.svg.getAttribute('height') / device.dpi).toFixed(2) + '″)';
+      var slots = pageInfo && pageInfo.slots.length
+        ? pageInfo.slots.map(function (s) { return 'slot ' + s.slot + ': ' + s.fields.join(', '); }).join(' · ')
+        : 'no product fields';
+      $('meta').textContent = size + (device.color ? ' · ' + device.color : '') + ' · page ' + daypart.page + ' reads ' + slots;
+      result.warnings.forEach(function (w) {
+        var div = document.createElement('div'); div.className = 'warn'; div.textContent = w; $('warnings').appendChild(div);
+      });
+      showError(null);
+    } catch (e) { labelEl.textContent = ''; showError(e); }
+  }
+
+  $('apply').onclick = function () { if (readInput()) draw(); };
+  $('zoom').onchange = draw;
+  $('templateFile').onchange = function (e) {
+    var f = e.target.files[0];
+    if (f) f.text().then(loadTemplate);
+  };
+
+  // Host apps can drive an embedded copy of this page:
+  //   iframe.contentWindow.postMessage({ type: 'smartlabel:load', template }, '*')
+  //   iframe.contentWindow.postMessage({ type: 'smartlabel:input', input: { device, dayparts }, page: 2 }, '*')
+  window.addEventListener('message', function (e) {
+    var m = e.data || {};
+    if (m.type === 'smartlabel:load') loadTemplate(m.template);
+    if (m.type === 'smartlabel:input') {
+      state.input = m.input;
+      if (m.page != null) state.page = m.page;
+      $('input').value = JSON.stringify(m.input, null, 2);
+      draw();
+    }
+  });
+
+  // Served from the project folder, load the samples so the page shows something.
+  if (location.protocol !== 'file:') {
+    fetch('../samples/sample_input.json').then(function (r) { return r.ok ? r.text() : null; }).then(function (t) {
+      if (!t || $('input').value) return;
+      $('input').value = t;
+      readInput();
+      draw();
+    });
+    // The template exactly as AIMS templates/download returns it: {"template":"<base64>", ...}
+    fetch('../samples/template_data_response.json').then(function (r) { return r.ok ? r.text() : null; }).then(function (t) {
+      if (t && !state.loaded) loadTemplate(t);
+    });
+  }
+</script>
+</body>
+</html>

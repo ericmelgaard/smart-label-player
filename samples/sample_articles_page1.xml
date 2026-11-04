@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<articles page="1">
+  <article index="1">
+    <data>
+      <ITEM_NAME>Herb Roasted Chicken</ITEM_NAME>
+      <ITEM_DESCRIPTION>Free-range chicken with rosemary, thyme and garlic</ITEM_DESCRIPTION>
+    </data>
+  </article>
+  <article index="2">
+    <data>
+      <ITEM_NAME>Three Bean Vegan Chili</ITEM_NAME>
+      <ITEM_DESCRIPTION>Kidney, black and pinto beans in a smoky tomato base</ITEM_DESCRIPTION>
+    </data>
+  </article>
+  <article index="3">
+    <data>
+      <ITEM_NAME>Baked Mac and Cheese</ITEM_NAME>
+      <ITEM_DESCRIPTION>Cavatappi with sharp cheddar and a toasted crumb top</ITEM_DESCRIPTION>
+    </data>
+  </article>
+</articles>

@@ -1,0 +1,142 @@
+{
+  "labelCode": "0B12FF7B759F",
+  "updateStatus": "TIMEOUT",
+  "articleList": [
+    {
+      "articleId": "73bda927a8e8f235fbe0a4c1242bde0a",
+      "articleName": "Sliced Swiss Cheese",
+      "nfcUrl": null,
+      "data": {
+        "ITEM_NAME": "Sliced Swiss Cheese",
+        "STORE_CODE": "001",
+        "INTEGRATION": "Webtrition",
+        "INT_ITEM_ID": "1010",
+        "LIST_PRICE": "0.00",
+        "UNIT_PRICE": "0.00",
+        "ITEM_DESCRIPTION": "",
+        "CALORIES": "60",
+        "PORTION": "1 slice",
+        "INGREDIENTS": "Swiss Cheese^",
+        "ALLERGENS": "Milk",
+        "MAY_CONTAIN": "",
+        "SOURCEALLERGENLIST": "Milk",
+        "MRN": "228725.0",
+        "MEAL_STATION": "Forged (Grill) - BYO Breakfast Sandwich - Cheese",
+        "MEAL_PERIOD": "Breakfast",
+        "TOTAL_FAT": "4.5g",
+        "TOTAL_CARBS": "0g",
+        "PROTEIN": "4g",
+        "SAT_FAT": "2.5g",
+        "SODIUM": "25mg",
+        "FIBER": "0g",
+        "SUGAR": "0g",
+        "DIETARY_ICONS": "V Contains Milk",
+        "ITEM_ID": "73bda927a8e8f235fbe0a4c1242bde0a"
+      }
+    },
+    {
+      "articleId": "0011012",
+      "articleName": "Al Pastor Chicken Pizza",
+      "nfcUrl": null,
+      "data": {
+        "ITEM_NAME": "Al Pastor Chicken Pizza",
+        "STORE_CODE": "001",
+        "INTEGRATION": "PM",
+        "INT_ITEM_ID": "1012",
+        "LIST_PRICE": "",
+        "UNIT_PRICE": "",
+        "ITEM_DESCRIPTION": "With tangy garlic chipotle sauce, pineapple, and cilantro",
+        "CALORIES": "270",
+        "PORTION": "1 slice",
+        "INGREDIENTS": "Pizza Dough^, Pineapple^, Chicken Thigh, Part Skim Mozzarella Cheese^, Pineapple, Cilantro, Chipotle Peppers^, Canola Oil, Shallots, Garlic, Parmesan Cheese^, Garlic, Kosher Salt^, Basil, Parsley, Garlic, Oregano, Red Pepper, Black Pepper",
+        "ALLERGENS": "Eggs,Milk,Soybeans,Wheat",
+        "ITEM_ID": "0011012"
+      }
+    },
+    {
+      "articleId": "001214",
+      "articleName": "12\" Tomato Basil Flour Tortilla",
+      "nfcUrl": null,
+      "data": {
+        "ITEM_NAME": "12\" Tomato Basil Flour Tortilla",
+        "STORE_CODE": "001",
+        "INTEGRATION": "IMS",
+        "INT_ITEM_ID": "214",
+        "UNIT_PRICE": "0",
+        "ITEM_DESCRIPTION": "",
+        "CALORIES": "0",
+        "PORTION": "",
+        "INGREDIENTS": "",
+        "ALLERGENS": "",
+        "ITEM_ID": "001214",
+        "regenerateInputBatchId": "d0e1dc35-d948-411f-a05c-38fb3b979854"
+      }
+    },
+    {
+      "articleId": "6577daf59d0a8c46916d1f57883958bd",
+      "articleName": "Apple",
+      "nfcUrl": null,
+      "data": {
+        "ITEM_NAME": "Apple",
+        "STORE_CODE": "001",
+        "INTEGRATION": "Webtrition",
+        "INT_ITEM_ID": "339",
+        "UNIT_PRICE": "0.00",
+        "ITEM_DESCRIPTION": "",
+        "CALORIES": "70",
+        "PORTION": "1 each",
+        "INGREDIENTS": "Red Delicious Apple",
+        "ALLERGENS": "",
+        "MRN": "1638.0",
+        "MEAL_STATION": "Pantry",
+        "MEAL_PERIOD": "Everyday",
+        "TOTAL_FAT": "0g",
+        "TOTAL_CARBS": "18g",
+        "PROTEIN": "0g",
+        "DIETARY_ICONS": "VG",
+        "ITEM_ID": "6577daf59d0a8c46916d1f57883958bd",
+        "LIST_PRICE": "0.00",
+        "MAY_CONTAIN": "",
+        "SOURCEALLERGENLIST": "",
+        "SAT_FAT": "0g",
+        "SODIUM": "0mg",
+        "FIBER": "3g",
+        "SUGAR": "14g",
+        "regenerateInputBatchId": "d0e1dc35-d948-411f-a05c-38fb3b979854"
+      }
+    }
+  ],
+  "lastResponseTime": null,
+  "battery": "-",
+  "batteryLevel": null,
+  "signal": "-",
+  "dataChannelRssi": null,
+  "gateway": {
+    "name": null,
+    "lastConnectionDate": null
+  },
+  "type": "NEWTON_4_2_4C_NFC",
+  "firmwareVersion": "",
+  "firmwareVersionIC": "",
+  "networkStatus": false,
+  "position": [
+    {
+      "floor": "",
+      "shelfId": "",
+      "shelfFloor": 0,
+      "order": 0
+    }
+  ],
+  "templateName": [
+    "CHARTWELLS_NFC_TEST_4_2_COMPANY_WNDD.xsl"
+  ],
+  "temperature": null,
+  "powerRailCtrlId": null,
+  "isRailTag": false,
+  "errorStatus": null,
+  "isWifiTag": false,
+  "ssid": null,
+  "additionalBattery": null,
+  "additionalBatteryLevel": null,
+  "store": "001"
+}

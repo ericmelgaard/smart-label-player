@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label Compare</title>
+<style>
+  :root { --bg: #f4f5f7; --panel: #fff; --text: #1d2330; --muted: #667085; --line: #d9dde5; --accent: #2457d6; --warn: #9a5b00; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: var(--text); background: var(--bg); }
+  header { padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0 12px 0 0; }
+  main { padding: 16px; display: flex; flex-direction: column; gap: 20px; }
+  .page h2 { font-size: 14px; margin: 0 0 6px; }
+  .pair { display: flex; gap: 16px; flex-wrap: wrap; }
+  figure { margin: 0; }
+  figcaption { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .frame { position: relative; background: #fff; border: 1px solid var(--line); line-height: 0; }
+  .frame img, .frame svg { display: block; image-rendering: pixelated; }
+  .frame .overlay { position: absolute; inset: 0; opacity: .5; }
+  .meta, .warn { font-size: 12px; margin-top: 4px; }
+  .meta { color: var(--muted); }
+  .warn { color: var(--warn); }
+  .error { color: #b42318; white-space: pre-wrap; }
+  select, input { font: inherit; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AIMS vs player</h1>
+  <label>Saved <select id="label"></select></label>
+  <form id="pull" style="display:flex; gap:6px; align-items:center">
+    <input id="code" placeholder="Label code" size="14" spellcheck="false">
+    <input id="store" placeholder="Store" size="5" value="001">
+    <button type="submit">Pull from AIMS</button>
+  </form>
+  <label>Zoom <select id="zoom"><option value="1">100%</option><option value="1.5" selected>150%</option><option value="2">200%</option></select></label>
+  <label><input type="checkbox" id="overlay"> Overlay player on AIMS</label>
+  <span class="meta" id="info"></span>
+</header>
+<main id="pages"><div class="error" id="error"></div></main>
+<script src="smart-label-player.js"></script>
+<script>
+  // Saved labels come from samples/labels; ?label=<code>[&store=<store>] pulls that label
+  // fresh from AIMS through tools/serve.js first.
+  var $ = function (id) { return document.getElementById(id); };
+  var json = function (url) { return fetch(url, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(url + ': ' + r.status); return r.json(); }); };
+  var pulledAt = Date.now();
+
+  function message(text, isError) {
+    $('pages').innerHTML = '';
+    var d = document.createElement('div'); d.className = isError ? 'error' : 'meta'; d.textContent = text;
+    $('pages').appendChild(d);
+  }
+
+  function refreshSaved(selected) {
+    return json('/api/labels').then(function (codes) {
+      $('label').innerHTML = '';
+      codes.forEach(function (code) {
+        var o = document.createElement('option'); o.value = o.textContent = code; $('label').appendChild(o);
+      });
+      if (selected) $('label').value = selected;
+    });
+  }
+
+  function pull(code, store) {
+    code = code.trim().toUpperCase();
+    if (!code) return;
+    message('Pulling ' + code + ' from AIMS (store ' + store + ')…');
+    history.replaceState(null, '', '?label=' + encodeURIComponent(code) + '&store=' + encodeURIComponent(store));
+    return fetch('/api/label/' + encodeURIComponent(code) + '?store=' + encodeURIComponent(store), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (result) {
+        if (result.error) throw new Error(result.error);
+        pulledAt = Date.now();
+        return refreshSaved(code).then(show);
+      })
+      .catch(function (e) { message('Could not pull ' + code + ': ' + e.message, true); });
+  }
+
+  function show() {
+    var code = $('label').value, zoom = Number($('zoom').value), overlay = $('overlay').checked;
+    if (!code) return message('No saved labels yet. Enter a label code and pull it from AIMS.');
+    history.replaceState(null, '', '?label=' + encodeURIComponent(code) + '&store=' + encodeURIComponent($('store').value || '001'));
+    var dir = '../samples/labels/' + code + '/';
+    $('pages').innerHTML = '';
+    Promise.all([json(dir + 'label.json'), json(dir + 'detail.json')]).then(function (res) {
+      var label = res[0], detail = res[1];
+      var templateName = [].concat(label.templateName || [])[0];
+      return json('../samples/templates/' + templateName.replace(/[^\w.-]+/g, '_') + '.json').then(function (template) {
+        var player = SmartLabelPlayer.create(null);
+        return player.load(template).then(function (info) {
+        // On AIMS every page reads the label's one article list; article n is slot n.
+        var products = label.articleList.map(function (a, i) { return { slot: i + 1, articleId: a.articleId, data: a.data }; });
+        var device = { width: detail.width, height: detail.height, color: /4C|6C/.test(label.type) ? 'BWRY' : /RED|BWR/.test(label.type) ? 'BWR' : 'BW' };
+        $('info').textContent = templateName + ' · ' + label.type + ' · ' + info.pages.length + ' template page(s) · fonts measured: ' +
+          (info.stats.measuredFonts.join(', ') || 'none') + ' · AIMS active page ' + detail.activePage +
+          ' · articles: ' + label.articleList.map(function (a) { return a.articleId + ' "' + (a.data && a.data.ITEM_NAME) + '"'; }).join(', ');
+
+        (detail.currentImage || []).forEach(function (img) {
+          var page = img.index;
+          var section = document.createElement('section'); section.className = 'page';
+          section.innerHTML = '<h2>Page ' + page + (page === detail.activePage ? ' (showing on the label now)' : '') + '</h2>';
+          var pair = document.createElement('div'); pair.className = 'pair';
+          var w = detail.width * zoom, h = detail.height * zoom;
+
+          var aims = document.createElement('figure');
+          aims.innerHTML = '<figcaption>AIMS image, ' + img.processUpdateTime + '</figcaption>';
+          var aimsFrame = document.createElement('div'); aimsFrame.className = 'frame';
+          var png = new Image(); png.src = dir + 'page' + page + '.png?t=' + pulledAt; png.width = w; png.height = h;
+          aimsFrame.appendChild(png); aims.appendChild(aimsFrame); pair.appendChild(aims);
+
+          var ours = document.createElement('figure');
+          ours.innerHTML = '<figcaption>Player</figcaption>';
+          var frame = document.createElement('div'); frame.className = 'frame'; frame.style.width = w + 'px'; frame.style.height = h + 'px';
+          ours.appendChild(frame);
+          try {
+            var drawn = (info.pages.filter(function (p) { return p.page === page; })[0] || { slots: [] }).slots.map(function (s) { return s.slot; });
+            var r = player.render({ page: page, products: products.filter(function (p) { return drawn.indexOf(p.slot) !== -1; }), device: device });
+            r.svg.style.width = w + 'px'; r.svg.style.height = h + 'px';
+            if (overlay) {
+              var copy = r.svg.cloneNode(true); copy.classList.add('overlay'); aimsFrame.appendChild(copy);
+            }
+            frame.appendChild(r.svg);
+            r.warnings.forEach(function (msg) { var d = document.createElement('div'); d.className = 'warn'; d.textContent = msg; ours.appendChild(d); });
+          } catch (e) {
+            var d = document.createElement('div'); d.className = 'error'; d.textContent = e.message; ours.appendChild(d);
+          }
+          pair.appendChild(ours);
+          section.appendChild(pair);
+          $('pages').appendChild(section);
+        });
+        });
+      });
+    }).catch(function (e) { $('pages').innerHTML = '<div class="error"></div>'; $('pages').firstChild.textContent = e.message; });
+  }
+
+  ['label', 'zoom', 'overlay'].forEach(function (id) { $(id).onchange = show; });
+  $('pull').onsubmit = function (e) { e.preventDefault(); pull($('code').value, $('store').value || '001'); };
+
+  var params = new URLSearchParams(location.search);
+  if (params.get('store')) $('store').value = params.get('store');
+  if (params.get('label')) {
+    $('code').value = params.get('label');
+    refreshSaved().then(function () { pull(params.get('label'), $('store').value || '001'); });
+  } else {
+    refreshSaved().then(show);
+  }
+</script>
+</body>
+</html>

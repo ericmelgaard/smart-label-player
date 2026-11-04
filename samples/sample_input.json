@@ -1,0 +1,33 @@
+{
+  "device": { "width": 400, "height": 300, "color": "BWR", "dpi": 120, "model": "NEWTON_GRAPHIC_4_2_RED_NFC" },
+  "dayparts": [
+    {
+      "page": 1,
+      "name": "Breakfast",
+      "products": [
+        { "articleId": "B100001", "articleName": "Herb Roasted Chicken", "data": { "ITEM_NAME": "Herb Roasted Chicken", "ITEM_DESCRIPTION": "Free-range chicken with rosemary, thyme and garlic" } }
+      ]
+    },
+    {
+      "page": 2,
+      "name": "Lunch",
+      "products": [
+        { "articleId": "B100002", "articleName": "Three Bean Vegan Chili", "data": { "ITEM_NAME": "Three Bean Vegan Chili", "ITEM_DESCRIPTION": "Kidney, black and pinto beans in a smoky tomato base" } }
+      ]
+    },
+    {
+      "page": 3,
+      "name": "Dinner",
+      "products": [
+        { "articleId": "B100003", "articleName": "Baked Mac and Cheese", "data": { "ITEM_NAME": "Baked Mac and Cheese", "ITEM_DESCRIPTION": "Cavatappi with sharp cheddar and a toasted crumb top" } }
+      ]
+    },
+    {
+      "page": 4,
+      "name": "Late Night",
+      "products": [
+        { "articleId": "B100004", "articleName": "Roasted Seasonal Vegetables", "data": { "ITEM_NAME": "Roasted Seasonal Vegetables", "ITEM_DESCRIPTION": "Carrots, parsnips and squash with olive oil" } }
+      ]
+    }
+  ]
+}
