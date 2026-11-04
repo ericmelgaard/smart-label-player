@@ -1,0 +1,99 @@
+{
+  "labelCode": "0BC53FA97596",
+  "isDualSidedLabel": false,
+  "width": 400,
+  "height": 300,
+  "activePage": 1,
+  "previousImage": [
+    {
+      "index": 1,
+      "state": "SUCCESS",
+      "content": "https://eastusprodstorage01.blob.core.windows.net/wndd-001-dashboard/0BC53FA97596/1.png",
+      "processUpdateTime": "2026-10-22 13:50:49.000",
+      "statusUpdateTime": "2026-10-22 13:50:56.227",
+      "batchId": "96c49650-ce1f-11f1-a74c-c94d5129a7ad",
+      "txSequence": "1A163E0F44CC8453F"
+    },
+    {
+      "index": 2,
+      "state": "SUCCESS",
+      "content": "https://eastusprodstorage01.blob.core.windows.net/wndd-001-dashboard/0BC53FA97596/2.png",
+      "processUpdateTime": "2026-10-22 13:50:49.000",
+      "statusUpdateTime": "2026-10-22 13:50:56.227",
+      "batchId": "96c49650-ce1f-11f1-a74c-c94d5129a7ad",
+      "txSequence": "1A163E0F44CC8453F"
+    },
+    {
+      "index": 3,
+      "state": "SUCCESS",
+      "content": "https://eastusprodstorage01.blob.core.windows.net/wndd-001-dashboard/0BC53FA97596/3.png",
+      "processUpdateTime": "2026-10-22 13:50:50.000",
+      "statusUpdateTime": "2026-10-22 13:50:56.227",
+      "batchId": "96c49650-ce1f-11f1-a74c-c94d5129a7ad",
+      "txSequence": "1A163E0F44CC8453F"
+    },
+    {
+      "index": 4,
+      "state": "SUCCESS",
+      "content": "https://eastusprodstorage01.blob.core.windows.net/wndd-001-dashboard/0BC53FA97596/4.png",
+      "processUpdateTime": "2026-10-22 13:50:50.000",
+      "statusUpdateTime": "2026-10-22 13:50:56.227",
+      "batchId": "96c49650-ce1f-11f1-a74c-c94d5129a7ad",
+      "txSequence": "1A163E0F44CC8453F"
+    }
+  ],
+  "currentImage": [
+    {
+      "index": 1,
+      "state": "SUCCESS",
+      "content": "https://eastusprodstorage01.blob.core.windows.net/wndd-001-dashboard/0BC53FA97596/1.png",
+      "processUpdateTime": "2026-10-22 15:27:15.000",
+      "statusUpdateTime": "2026-10-22 15:27:22.553",
+      "batchId": "0f6f5240-ce2d-11f1-b371-d3cfedc6040b",
+      "txSequence": "1A164393D7BC8E977"
+    },
+    {
+      "index": 2,
+      "state": "SUCCESS",
+      "content": "https://eastusprodstorage01.blob.core.windows.net/wndd-001-dashboard/0BC53FA97596/2.png",
+      "processUpdateTime": "2026-10-22 15:27:15.000",
+      "statusUpdateTime": "2026-10-22 15:27:22.553",
+      "batchId": "0f6f5240-ce2d-11f1-b371-d3cfedc6040b",
+      "txSequence": "1A164393D7BC8E977"
+    },
+    {
+      "index": 3,
+      "state": "SUCCESS",
+      "content": "https://eastusprodstorage01.blob.core.windows.net/wndd-001-dashboard/0BC53FA97596/3.png",
+      "processUpdateTime": "2026-10-22 15:27:15.000",
+      "statusUpdateTime": "2026-10-22 15:27:22.553",
+      "batchId": "0f6f5240-ce2d-11f1-b371-d3cfedc6040b",
+      "txSequence": "1A164393D7BC8E977"
+    },
+    {
+      "index": 4,
+      "state": "SUCCESS",
+      "content": "https://eastusprodstorage01.blob.core.windows.net/wndd-001-dashboard/0BC53FA97596/4.png",
+      "processUpdateTime": "2026-10-22 15:27:15.000",
+      "statusUpdateTime": "2026-10-22 15:27:22.553",
+      "batchId": "0f6f5240-ce2d-11f1-b371-d3cfedc6040b",
+      "txSequence": "1A164393D7BC8E977"
+    },
+    {
+      "index": 5,
+      "state": "SUCCESS",
+      "content": "https://eastusprodstorage01.blob.core.windows.net/wndd-001-dashboard/0BC53FA97596/5.png",
+      "processUpdateTime": "2026-09-28 20:03:48.000",
+      "statusUpdateTime": "2026-11-04 18:16:04.753",
+      "batchId": "b6e7c160-bb77-11f1-95e3-59005205dc25",
+      "txSequence": "1A0E99DC96F1BAAAE"
+    }
+  ],
+  "responseCode": "200",
+  "responseMessage": "OK",
+  "latestBatchInfo": {
+    "txSequence": "",
+    "type": "",
+    "batchEventTime": ""
+  }
+}

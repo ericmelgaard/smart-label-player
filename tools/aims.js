@@ -75,7 +75,9 @@ const commands = {
 
     const dir = path.join(root, 'samples', 'labels', safe(code));
     if (fs.existsSync(dir)) fs.readdirSync(dir).filter((f) => /^page\d+\.png$/.test(f)).forEach((f) => fs.unlinkSync(path.join(dir, f)));
-    save(path.join(dir, 'detail.json'), JSON.stringify(detail, null, 2));
+    // Image URLs carry an Azure SAS token (?sv=...&sig=...) that grants access to the storage account.
+    // Drop the query string from the saved copy so it never ends up in git; the fetch below uses the original.
+    save(path.join(dir, 'detail.json'), JSON.stringify(detail, (k, v) => (typeof v === 'string' && /^https?:\/\/[^?]+\?.*\bsig=/.test(v) ? v.split('?')[0] : v), 2));
 
     // The label's products, so the player can render the same thing.
     const articles = [];

@@ -1,0 +1,104 @@
+{
+  "labelCode": "0BC53FA97596",
+  "updateStatus": "SUCCESS",
+  "articleList": [
+    {
+      "articleId": "001SLOT0UNASSIGNED",
+      "data": {
+        "ITEM_ID": "001SLOT0UNASSIGNED",
+        "regenerateInputBatchId": "d0e1dc35-d948-411f-a05c-38fb3b979854"
+      }
+    },
+    {
+      "articleId": "0011000",
+      "articleName": "Travis Item #1",
+      "nfcUrl": null,
+      "data": {
+        "ITEM_NAME": "Travis Item #1",
+        "STORE_CODE": "001",
+        "INTEGRATION": "PM",
+        "INT_ITEM_ID": "1000",
+        "LIST_PRICE": "1.99",
+        "UNIT_PRICE": "1.99",
+        "ITEM_DESCRIPTION": "Description",
+        "CALORIES": "100",
+        "PORTION": "heart feeling",
+        "INGREDIENTS": "Basic ingredients",
+        "ALLERGENS": "No Allergens",
+        "ITEM_ID": "0011000"
+      }
+    },
+    {
+      "articleId": "001980",
+      "articleName": "Travis Item #3 - No Price/Calories",
+      "nfcUrl": null,
+      "data": {
+        "ITEM_NAME": "Travis Item #3 - No Price/Calories",
+        "STORE_CODE": "001",
+        "INTEGRATION": "PM",
+        "INT_ITEM_ID": "980",
+        "LIST_PRICE": "",
+        "UNIT_PRICE": "",
+        "ITEM_DESCRIPTION": "Descriptive!",
+        "CALORIES": "",
+        "PORTION": "1 oz",
+        "INGREDIENTS": "High Fructose Corn Syrup",
+        "ALLERGENS": "Plastic",
+        "ITEM_ID": "001980",
+        "regenerateInputBatchId": "d0e1dc35-d948-411f-a05c-38fb3b979854"
+      }
+    },
+    {
+      "articleId": "0011028",
+      "articleName": "Test Product",
+      "nfcUrl": null,
+      "data": {
+        "ITEM_NAME": "Test Product",
+        "STORE_CODE": "001",
+        "INTEGRATION": "PM",
+        "INT_ITEM_ID": "1028",
+        "LIST_PRICE": "99",
+        "UNIT_PRICE": "99",
+        "ITEM_DESCRIPTION": "",
+        "CALORIES": "",
+        "PORTION": "",
+        "INGREDIENTS": "",
+        "ALLERGENS": "",
+        "ITEM_ID": "0011028"
+      }
+    }
+  ],
+  "lastResponseTime": "2026-11-04 18:16:29.130306",
+  "battery": "GOOD",
+  "batteryLevel": "FF",
+  "signal": "EXCELLENT",
+  "dataChannelRssi": -41,
+  "gateway": {
+    "name": "D02544FFFE213EBE",
+    "lastConnectionDate": "2026-10-28 14:08:06"
+  },
+  "type": "NEWTON_4_2_4C_NFC",
+  "firmwareVersion": "34",
+  "firmwareVersionIC": "",
+  "networkStatus": true,
+  "position": [
+    {
+      "floor": "",
+      "shelfId": "",
+      "shelfFloor": 0,
+      "order": 0
+    }
+  ],
+  "templateName": [
+    "CWL_4_2_4PAGE_COMPANY_WNDD.xsl"
+  ],
+  "temperature": 25,
+  "powerRailCtrlId": null,
+  "isRailTag": false,
+  "errorStatus": null,
+  "isWifiTag": false,
+  "ssid": null,
+  "additionalBattery": null,
+  "additionalBatteryLevel": null,
+  "store": "001"
+}
