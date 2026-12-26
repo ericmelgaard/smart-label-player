@@ -6,14 +6,17 @@
  *
  *   const player = SmartLabelPlayer.create(document.getElementById('label'));
  *   await player.load(templateBase64OrXsl);
- *   player.render({ page: 2, products: [{ data: { ITEM_NAME: 'Oatmeal' } }], device: { color: 'BWR' } });
+ *   await player.render({ page: 2, products: [{ data: { ITEM_NAME: 'Oatmeal' } }], device: { color: 'BWR' } });
  *
- * The template is XSLT run by Xalan on AIMS. The browser's native XSLTProcessor runs it
- * here, after two rewrites:
+ * The template is XSLT run by Xalan on AIMS. Here engine-worker.js runs it, away from the page
+ * (browsers are removing their own XSLT engine), after two rewrites:
  *   1. Java float literals (select="1.0f", test="$fontWeight = 2.0f") become plain numbers.
- *   2. dgext:getTextWidth(...), a Java call that measures text, becomes pure XPath that adds
+ *   2. dgext:getTextWidth(...), a Java call that measures text, becomes a function that adds
  *      up per-character widths measured from the template's fonts in this browser (kerning is
  *      ignored). Fonts that can't be loaded use a built-in Arial table.
+ *
+ * Templates come in two kinds. The Layout Designer's put one finished SVG on the page. The
+ * Template Builder's lay text out with XSL-FO boxes, which are drawn as HTML inside the SVG.
  */
 (function (global) {
   'use strict';
@@ -21,7 +24,11 @@
   var XSL_NS = 'http://www.w3.org/1999/XSL/Transform';
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var FO_NS = 'http://www.w3.org/1999/XSL/Format';
+  var FUNC_NS = 'http://exslt.org/functions';
+  var PLAYER_NS = 'urn:smart-label-player';
+  var XHTML_NS = 'http://www.w3.org/1999/xhtml';
   var MEASURE_CALL = 'dgext:getTextWidth(';
+  var SCRIPT_URL = typeof document !== 'undefined' && document.currentScript ? document.currentScript.src : '';
 
   // Width tables give character advance widths in em: a base width plus groups of characters
   // that differ from it. This built-in Arial table is the fallback when a font can't be measured.
@@ -57,7 +64,8 @@
     BW: [[0, 0, 0], [255, 255, 255]],
     BWR: [[0, 0, 0], [255, 255, 255], [255, 0, 0]],
     BWY: [[0, 0, 0], [255, 255, 255], [255, 255, 0]],
-    BWRY: [[0, 0, 0], [255, 255, 255], [255, 0, 0], [255, 255, 0]]
+    BWRY: [[0, 0, 0], [255, 255, 255], [255, 0, 0], [255, 255, 0]],
+    BWYRBG: [[0, 0, 0], [255, 255, 255], [255, 255, 0], [255, 0, 0], [0, 0, 255], [0, 128, 0]]
   };
 
   // ---- template loading ----
@@ -81,29 +89,12 @@
     return doc;
   }
 
-  // Splits the argument list that starts right after an opening parenthesis.
-  // Returns the arguments and the index just past the closing parenthesis.
-  function splitArgs(expr, start) {
-    var args = [], depth = 0, quote = null, from = start;
-    for (var i = start; i < expr.length; i++) {
-      var c = expr.charAt(i);
-      if (quote) { if (c === quote) quote = null; continue; }
-      if (c === '"' || c === "'") quote = c;
-      else if (c === '(') depth++;
-      else if (c === ')') {
-        if (depth === 0) { args.push(expr.slice(from, i).trim()); return { args: args, end: i + 1 }; }
-        depth--;
-      } else if (c === ',' && depth === 0) { args.push(expr.slice(from, i).trim()); from = i + 1; }
-    }
-    throw new Error('Unbalanced parentheses in: ' + expr.slice(0, 120));
-  }
-
   function scaleTable(table, factor) {
     return { base: table.base * factor, groups: table.groups.map(function (g) { return [g[0], g[1] * factor]; }) };
   }
 
   // Measures every printable ASCII character in a loaded font. The double quote is skipped
-  // because the table is written into XPath double-quoted literals; it gets the base width.
+  // because the table is written into quoted XPath text; it gets the base width.
   function measureTable(cssFamily, weight) {
     var ctx = document.createElement('canvas').getContext('2d');
     ctx.font = weight + ' 200px ' + cssFamily;
@@ -130,52 +121,56 @@
     };
   }
 
-  function tableXPath(table, text, length) {
-    var units = '(' + table.base.toFixed(4) + '*' + length;
+  function tableXPath(table) {
+    var units = table.base.toFixed(4) + '*$n';
     table.groups.forEach(function (g) {
-      var literal = g[0].indexOf('"') === -1 ? '"' + g[0] + '"' : "'" + g[0] + "'";
-      units += (g[1] < 0 ? '-' : '+') + Math.abs(g[1]).toFixed(4) +
-        '*(' + length + '-string-length(translate(' + text + ',' + literal + ",'')))";
+      var literal = g[0].indexOf("'") === -1 ? "'" + g[0] + "'" : '"' + g[0] + '"';
+      units += (g[1] < 0 ? ' - ' : ' + ') + Math.abs(g[1]).toFixed(4) +
+        '*($n - string-length(translate($t, ' + literal + ", '')))";
     });
-    return units + ')';
+    return units;
   }
 
-  // XPath stand-in for getTextWidth(letterSpacing, text, fontFamily, fontWeight, fontStyle, fontSize).
+  // Adds a function to the template that stands in for getTextWidth(letterSpacing, text,
+  // fontFamily, fontWeight, fontStyle, fontSize). Only the width table that applies is worked out.
   // metrics.fonts: [{ name, regular, bold }] measured in the browser; metrics.fallback for the rest.
-  function estimateWidthXPath(args, metrics) {
-    var text = 'string(' + args[1] + ')';
-    var length = 'string-length(' + text + ')';
-    var family = 'string(' + args[2] + ')';
+  function addMeasureFunction(doc, metrics) {
+    var root = doc.documentElement;
+    root.setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:func', FUNC_NS);
+    root.setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:slp', PLAYER_NS);
+    var prefixes = root.getAttribute('extension-element-prefixes');
+    root.setAttribute('extension-element-prefixes', (prefixes ? prefixes + ' ' : '') + 'func');
+
+    function add(parent, ns, name, attrs) {
+      var el = doc.createElementNS(ns, name);
+      Object.keys(attrs || {}).forEach(function (k) { el.setAttribute(k, attrs[k]); });
+      parent.appendChild(el);
+      return el;
+    }
+    var xsl = root.prefix ? root.prefix + ':' : '';
+    var fn = add(root, FUNC_NS, 'func:function', { name: 'slp:width' });
+    ['spacing', 'text', 'family', 'weight', 'style', 'size'].forEach(function (p) { add(fn, XSL_NS, xsl + 'param', { name: p }); });
+    add(fn, XSL_NS, xsl + 'variable', { name: 't', select: 'string($text)' });
+    add(fn, XSL_NS, xsl + 'variable', { name: 'n', select: 'string-length($t)' });
     // AIMS weights follow java.awt.font.TextAttribute: 1.0 regular, 2.0 bold. Some fonts carry
     // the weight in the name instead (Montserrat-Bold).
-    var bold = "number(number(translate(string(" + args[3] + "),'fF',''))>=1.5 or contains(" + family + ",'Bold'))";
-    function weighted(font) {
-      return '(' + bold + '*' + tableXPath(font.bold, text, length) + '+(1-' + bold + ')*' + tableXPath(font.regular, text, length) + ')';
-    }
-    var units = '', others = '1';
-    metrics.fonts.forEach(function (font) {
-      var match = 'number(contains(' + family + ",'" + font.name + "'))";
-      units += match + '*' + weighted(font) + '+';
-      others += '-' + match;
+    add(fn, XSL_NS, xsl + 'variable', {
+      name: 'b', select: "number(translate(string($weight), 'fF', '')) >= 1.5 or contains($family, 'Bold')"
     });
-    units = '(' + units + '(' + others + ')*' + weighted(metrics.fallback) + ')';
-    var size = 'number(' + args[5] + ')';
-    var spacing = "number(concat('0',translate(string(" + args[0] + "),'fFem','')))";
-    return '(' + units + '*' + size + '+' + spacing + '*' + size + '*' + length + ')';
+    var units = add(fn, XSL_NS, xsl + 'variable', { name: 'u' });
+    var choose = add(units, XSL_NS, xsl + 'choose');
+    metrics.fonts.concat([{ name: '', regular: metrics.fallback.regular, bold: metrics.fallback.bold }]).forEach(function (font) {
+      var match = font.name ? "contains($family, '" + font.name + "')" : 'true()';
+      [['bold', ' and $b'], ['regular', '']].forEach(function (w) {
+        add(add(choose, XSL_NS, xsl + 'when', { test: match + w[1] }), XSL_NS, xsl + 'value-of', { select: tableXPath(font[w[0]]) });
+      });
+    });
+    add(fn, FUNC_NS, 'func:result', {
+      select: "number($u) * number($size) + number(concat('0', translate(string($spacing), 'fFem', ''))) * number($size) * $n"
+    });
   }
 
   var STATIC_METRICS = { fonts: [], fallback: { regular: ARIAL, bold: scaleTable(ARIAL, ARIAL_BOLD_FACTOR) } };
-
-  function rewriteMeasureCalls(expr, metrics) {
-    metrics = metrics || STATIC_METRICS;
-    var at;
-    while ((at = expr.indexOf(MEASURE_CALL)) !== -1) {
-      var call = splitArgs(expr, at + MEASURE_CALL.length);
-      var args = call.args.map(function (a) { return rewriteMeasureCalls(a, metrics); });
-      expr = expr.slice(0, at) + estimateWidthXPath(args, metrics) + expr.slice(call.end);
-    }
-    return expr;
-  }
 
   // Drops the Java float suffix from number literals (1.0f, 0.20f) outside string literals.
   function stripFloatLiterals(expr, stats) {
@@ -215,10 +210,11 @@
         var value = attrs[j].value;
         if (value.indexOf(MEASURE_CALL) !== -1) {
           stats.measureCalls += value.split(MEASURE_CALL).length - 1;
-          attrs[j].value = rewriteMeasureCalls(value, metrics);
+          attrs[j].value = value.split(MEASURE_CALL).join('slp:width(');
         }
       }
     }
+    if (stats.measureCalls) addMeasureFunction(doc, metrics);
     return stats;
   }
 
@@ -330,11 +326,40 @@
     });
   }
 
+  // ---- engine ----
+
+  // One worker for every player on the page.
+  var worker = null, waiting = {}, lastId = 0, lastKey = 0;
+
+  function ask(message, options) {
+    if (!worker) {
+      var url = (options && options.workerUrl) || new URL('engine-worker.js', SCRIPT_URL).href;
+      worker = new Worker(url);
+      worker.onmessage = function (e) {
+        var w = waiting[e.data.id];
+        delete waiting[e.data.id];
+        if (!w) return;
+        if (e.data.error) w.reject(new Error(e.data.error)); else w.resolve(e.data.xml);
+      };
+      worker.onerror = function () {
+        var all = waiting;
+        waiting = {};
+        worker = null;
+        Object.keys(all).forEach(function (id) { all[id].reject(new Error('The template engine could not start.')); });
+      };
+    }
+    return new Promise(function (resolve, reject) {
+      message.id = ++lastId;
+      waiting[message.id] = { resolve: resolve, reject: reject };
+      worker.postMessage(message);
+    });
+  }
+
   // Returns a promise: fonts have to load before text can be measured.
   function load(template, options) {
     var doc = parseXml(decodeTemplate(template), 'Template');
     var fonts = templateFonts(doc);
-    var stylesheets = !options || options.googleFonts !== false ? loadGoogleFonts(fonts) : Promise.resolve();
+    var stylesheets = options && options.googleFonts ? loadGoogleFonts(fonts) : Promise.resolve();
     return waitForFonts(fonts, stylesheets).then(function (ready) {
       var metrics = {
         fonts: ready.map(function (f) {
@@ -344,9 +369,10 @@
       };
       var stats = normalizeStylesheet(doc, metrics);
       stats.measuredFonts = ready;
-      var processor = new XSLTProcessor();
-      processor.importStylesheet(doc);
-      return { processor: processor, pages: readPages(doc), stats: stats, fonts: fonts };
+      var key = ++lastKey;
+      return ask({ load: key, xsl: new XMLSerializer().serializeToString(doc) }, options).then(function () {
+        return { key: key, pages: readPages(doc), stats: stats, fonts: fonts };
+      });
     });
   }
 
@@ -441,8 +467,190 @@
     }
   }
 
+  // ---- XSL-FO boxes (Template Builder templates) ----
+
+  // Attributes that mean the same in CSS.
+  var SAME_IN_CSS = ['color', 'background-color', 'background-image', 'background-repeat', 'font-weight', 'font-style',
+    'text-decoration', 'text-align', 'letter-spacing', 'line-height', 'overflow', 'overflow-wrap', 'vertical-align',
+    'padding', 'padding-top', 'padding-bottom', 'padding-left', 'padding-right', 'margin-top', 'margin-bottom',
+    'border', 'border-top', 'border-bottom', 'border-left', 'border-right', 'border-style', 'border-width', 'border-color',
+    'border-top-style', 'border-top-width', 'border-top-color', 'border-bottom-style', 'border-bottom-width', 'border-bottom-color',
+    'border-left-style', 'border-left-width', 'border-left-color', 'border-right-style', 'border-right-width', 'border-right-color'];
+  var RENAMED_IN_CSS = {
+    'padding-start': 'padding-left', 'padding-end': 'padding-right', 'padding-before': 'padding-top', 'padding-after': 'padding-bottom',
+    'space-before': 'margin-top', 'space-after': 'margin-bottom'
+  };
+  var DISPLAY_ALIGN = { center: ['center', 'middle'], after: ['flex-end', 'bottom'] };
+
+  // The Layout Designer writes some lengths without a unit; they are pixels.
+  function px(v) { return /^-?[\d.]+$/.test(v) ? v + 'px' : v; }
+  function length(v) { return parseFloat(v) || 0; }
+
+  function foStyle(el, out) {
+    SAME_IN_CSS.forEach(function (name) {
+      var v = el.getAttribute(name);
+      if (v) out.style.setProperty(name, name === 'line-height' || name === 'font-weight' ? v : px(v));
+    });
+    Object.keys(RENAMED_IN_CSS).forEach(function (name) {
+      var v = el.getAttribute(name);
+      if (v) out.style.setProperty(RENAMED_IN_CSS[name], px(v));
+    });
+    var size = el.getAttribute('font-size');
+    if (size) out.style.fontSize = px(size);
+    var family = el.getAttribute('font-family');
+    if (family) {
+      var font = cssFont(family);
+      out.style.fontFamily = "'" + font.family + "', Arial, sans-serif";
+      if (font.weight && !el.getAttribute('font-weight')) out.style.fontWeight = font.weight;
+      if (font.style && !el.getAttribute('font-style')) out.style.fontStyle = font.style;
+    }
+    if (el.getAttribute('wrap-option') === 'no-wrap') out.style.whiteSpace = 'nowrap';
+    else if (el.getAttribute('white-space-collapse') === 'false') out.style.whiteSpace = 'pre-wrap';
+    else if (el.getAttribute('linefeed-treatment') === 'preserve') out.style.whiteSpace = 'pre-line';
+  }
+
+  // Indents are measured from the enclosing box, not from the parent block, and are inherited.
+  // `at` holds the inherited indents and how far in the parent's content already starts.
+  function foIndent(el, out, at) {
+    var next = {};
+    [['start', 'left'], ['end', 'right']].forEach(function (side) {
+      var indent = el.getAttribute(side[0] + '-indent'), margin = el.getAttribute('margin-' + side[1]);
+      var want = indent ? length(indent) : margin ? at[side[0]].from + length(margin) : at[side[0]].indent;
+      var move = want - at[side[0]].from;
+      if (move) out.style.setProperty('margin-' + side[1], move + 'px');
+      next[side[0]] = { indent: want, from: want + length(out.style.getPropertyValue('padding-' + side[1])) };
+    });
+    return next;
+  }
+
+  function newArea(at) {
+    return { start: { indent: at.start.indent, from: 0 }, end: { indent: at.end.indent, from: 0 } };
+  }
+  var NO_INDENT = { start: { indent: 0, from: 0 }, end: { indent: 0, from: 0 } };
+
+  function foChildren(el, out, at) {
+    Array.prototype.forEach.call(el.childNodes, function (child) {
+      if (child.nodeType === 3 || child.nodeType === 4) out.appendChild(document.createTextNode(child.nodeValue));
+      else if (child.nodeType === 1) { var made = foNode(child, at); if (made) out.appendChild(made); }
+    });
+    return out;
+  }
+
+  function html(name) { return document.createElementNS(XHTML_NS, name); }
+
+  function foBox(el, at) {
+    var out = html('div');
+    foStyle(el, out);
+    var fixed = el.getAttribute('position') === 'absolute';
+    var next = fixed ? newArea(at) : newArea(foIndent(el, out, at));
+    out.style.position = fixed ? 'absolute' : 'relative';
+    (fixed ? ['left', 'top', 'right', 'bottom', 'width', 'height'] : ['width', 'height']).forEach(function (name) {
+      var v = el.getAttribute(name);
+      if (v && v !== 'auto') out.style.setProperty(name, px(v));
+    });
+    var align = DISPLAY_ALIGN[el.getAttribute('display-align')];
+    if (align) { out.style.display = 'flex'; out.style.flexDirection = 'column'; out.style.justifyContent = align[0]; }
+    var turn = ((Number(el.getAttribute('reference-orientation')) || 0) % 360 + 360) % 360;
+    if (turn === 180) out.style.transform = 'rotate(180deg)';
+    else if (turn) {
+      // A quarter turn swaps the box's sides for what is inside it.
+      var w = length(out.style.width), h = length(out.style.height);
+      var inner = html('div');
+      inner.style.cssText = 'position:absolute;width:' + h + 'px;height:' + w + 'px;left:' + (w - h) / 2 + 'px;top:' + (h - w) / 2 +
+        'px;transform:rotate(' + -turn + 'deg)';
+      out.appendChild(foChildren(el, inner, next));
+      return out;
+    }
+    return foChildren(el, out, next);
+  }
+
+  function foGraphic(el) {
+    var out = html('img');
+    var src = /^\s*url\(\s*['"]?(.*?)['"]?\s*\)\s*$/.exec(el.getAttribute('src') || '');
+    src = src ? src[1] : el.getAttribute('src') || '';
+    // Pictures are built into the template; never fetch one from somewhere else.
+    if (src.indexOf('data:image/') !== 0) return null;
+    out.src = src;
+    out.alt = '';
+    [['width', 'content-width'], ['height', 'content-height']].forEach(function (names) {
+      var v = [el.getAttribute(names[0]), el.getAttribute(names[1])].filter(function (x) { return /\d/.test(x || ''); })[0];
+      if (v) out.style.setProperty(names[0], px(v));
+    });
+    out.style.objectFit = el.getAttribute('scaling') === 'non-uniform' ? 'fill' : 'contain';
+    out.style.verticalAlign = 'bottom';
+    return out;
+  }
+
+  function foTable(el) {
+    var out = html('table');
+    foStyle(el, out);
+    out.style.borderCollapse = 'collapse';
+    out.style.tableLayout = 'fixed';
+    out.style.width = px(el.getAttribute('width') || '100%');
+    var columns = Array.prototype.filter.call(el.children, function (c) { return c.localName === 'table-column'; });
+    var shares = columns.map(function (c) { var m = /proportional-column-width\(([\d.]+)\)/.exec(c.getAttribute('column-width') || ''); return m ? Number(m[1]) : 0; });
+    var total = shares.reduce(function (a, b) { return a + b; }, 0);
+    // Proportional columns share what the fixed ones leave.
+    var fixed = columns.filter(function (c, i) { return !shares[i] && /px$/.test(c.getAttribute('column-width') || ''); })
+      .map(function (c) { return c.getAttribute('column-width'); }).join(' - ');
+    var group = html('colgroup');
+    columns.forEach(function (c, i) {
+      var col = html('col');
+      col.style.width = shares[i] ? (fixed ? 'calc((100% - ' + fixed + ') * ' + shares[i] / total + ')' : 100 * shares[i] / total + '%') : px(c.getAttribute('column-width') || 'auto');
+      group.appendChild(col);
+    });
+    out.appendChild(group);
+    return foChildren(el, out, NO_INDENT);
+  }
+
+  function foNode(el, at) {
+    var out;
+    if (el.namespaceURI === SVG_NS) return document.importNode(el, true);
+    switch (el.localName) {
+      case 'block-container': return foBox(el, at);
+      case 'block':
+        out = html('div');
+        foStyle(el, out);
+        out.style.position = 'relative';
+        return foChildren(el, out, foIndent(el, out, at));
+      case 'inline': case 'wrapper': case 'basic-link':
+        out = html('span');
+        foStyle(el, out);
+        return foChildren(el, out, at);
+      case 'external-graphic': return foGraphic(el);
+      case 'instream-foreign-object':
+        out = html('span');
+        return foChildren(el, out, at);
+      case 'table': return foTable(el);
+      case 'table-column': return null;
+      case 'table-body': case 'table-header': case 'table-footer': return foChildren(el, html('tbody'), at);
+      case 'table-row':
+        out = html('tr');
+        foStyle(el, out);
+        if (el.getAttribute('height')) out.style.height = px(el.getAttribute('height'));
+        return foChildren(el, out, at);
+      case 'table-cell':
+        out = html('td');
+        out.style.padding = '0';
+        foStyle(el, out);
+        out.style.verticalAlign = (DISPLAY_ALIGN[el.getAttribute('display-align')] || ['', 'top'])[1];
+        if (el.getAttribute('height')) out.style.height = px(el.getAttribute('height'));
+        if (Number(el.getAttribute('number-columns-spanned')) > 1) out.colSpan = Number(el.getAttribute('number-columns-spanned'));
+        return foChildren(el, out, NO_INDENT);
+      default: return null;
+    }
+  }
+
+  function foPage(boxes) {
+    var page = html('div');
+    page.style.cssText = 'position:relative;width:100%;height:100%;overflow:hidden;line-height:1.2;color:#000;font-family:Arial,sans-serif';
+    boxes.forEach(function (box) { var made = foNode(box, NO_INDENT); if (made) page.appendChild(made); });
+    return page;
+  }
+
   // ---- render ----
 
+  // Returns a promise for { svg, mapping, warnings, input }.
   function render(loaded, options) {
     var page = Number(options.page);
     var pageInfo = loaded.pages.filter(function (p) { return p.page === page; })[0];
@@ -454,11 +662,25 @@
     if (pageInfo && (options.products || []).length > pageInfo.slots.length) {
       warnings.push('Page ' + page + ' shows ' + pageInfo.slots.length + ' product(s); the extra ones are not drawn.');
     }
-    var out = loaded.processor.transformToDocument(input.doc);
-    if (!out || !out.documentElement) throw new Error('The template produced no output for page ' + page + '.');
+    return ask({ run: loaded.key, xml: new XMLSerializer().serializeToString(input.doc) }).then(function (text) {
+      return draw(parseXml(text, 'The template output'), page, options, warnings, input);
+    });
+  }
+
+  function draw(out, page, options, warnings, input) {
     var svg = out.getElementsByTagNameNS(SVG_NS, 'svg')[0];
     if (!svg) throw new Error('The template output for page ' + page + ' has no SVG.');
     svg = document.importNode(svg, true);
+    // More than one box on the page means the text is outside the SVG, laid out with XSL-FO.
+    var flow = out.getElementsByTagNameNS(FO_NS, 'flow')[0];
+    var boxes = flow ? Array.prototype.slice.call(flow.children) : [];
+    if (boxes.length > 1) {
+      var html = document.createElementNS(SVG_NS, 'foreignObject');
+      html.setAttribute('width', svg.getAttribute('width'));
+      html.setAttribute('height', svg.getAttribute('height'));
+      html.appendChild(foPage(boxes.slice(1)));
+      svg.appendChild(html);
+    }
 
     // The label background is set on the FO container around the SVG.
     var container = out.getElementsByTagNameNS(FO_NS, 'block-container')[0];
@@ -477,34 +699,42 @@
 
   // ---- embeddable player ----
 
-  // options.googleFonts: false stops the player loading template fonts from Google Fonts
-  // (then the host page must provide them).
+  // The host page provides the template's fonts (player/fonts/fonts.css has the common ones).
+  // options.googleFonts: true loads any others from Google Fonts by name.
+  // options.workerUrl: where engine-worker.js is, if not beside this file.
   function create(container, options) {
-    var loaded = null;
+    var loaded = null, latest = 0;
+    function forget() { if (loaded) ask({ drop: loaded.key }).catch(function () {}); loaded = null; }
     return {
       // Returns a promise for { pages, stats, fonts }.
       load: function (template) {
         return load(template, options).then(function (result) {
+          forget();
           loaded = result;
           return { pages: loaded.pages, stats: loaded.stats, fonts: loaded.fonts };
         });
       },
       get pages() { return loaded ? loaded.pages : []; },
+      // Returns a promise for { svg, mapping, warnings, input }. If render is called again before
+      // this one finishes, only the last one is put in the container.
       render: function (options) {
-        if (!loaded) throw new Error('Call load(template) before render().');
-        var result = render(loaded, options);
-        if (container) {
-          container.textContent = '';
-          container.appendChild(result.svg);
-        }
-        return result;
-      }
+        if (!loaded) return Promise.reject(new Error('Call load(template) before render().'));
+        var turn = ++latest;
+        return Promise.resolve().then(function () { return render(loaded, options); }).then(function (result) {
+          if (container && turn === latest) {
+            container.textContent = '';
+            container.appendChild(result.svg);
+          }
+          return result;
+        });
+      },
+      // Frees the template when the host is done with this player.
+      destroy: function () { latest++; forget(); }
     };
   }
 
   global.SmartLabelPlayer = {
     create: create,
-    decodeTemplate: decodeTemplate,
-    rewriteMeasureCalls: rewriteMeasureCalls
+    decodeTemplate: decodeTemplate
   };
 })(typeof window !== 'undefined' ? window : this);

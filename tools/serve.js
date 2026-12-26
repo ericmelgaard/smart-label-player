@@ -1,4 +1,7 @@
-// Minimal static server for the demo: node tools/serve.js [port], then open /player/
+// Minimal static server for the demo: node tools/serve.js [port] [--lan], then open /player/
+//
+// Only this computer can reach it. --lan lets other devices on the network in (to try the player
+// on a tablet: open /player/); they get the player and samples only, never the AIMS API.
 //
 // Dev-only API for player/compare.html (uses the AIMS settings in .aims.json):
 //   GET /api/labels                          label codes already saved under samples/labels
@@ -9,8 +12,9 @@ const path = require('path');
 const aims = require('./aims');
 
 const root = path.resolve(__dirname, '..');
-const port = Number(process.argv[2]) || 8765;
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.xsl': 'application/xml', '.xml': 'application/xml', '.svg': 'image/svg+xml', '.css': 'text/css', '.png': 'image/png' };
+const lan = process.argv.includes('--lan');
+const port = Number(process.argv.slice(2).find((a) => /^\d+$/.test(a))) || 8765;
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.xsl': 'application/xml', '.xml': 'application/xml', '.svg': 'image/svg+xml', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2' };
 
 function sendJson(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -36,9 +40,12 @@ async function api(req, res, url) {
 
 http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
-  if (url.pathname.startsWith('/api/')) return api(req, res, url);
-  let file = path.join(root, decodeURIComponent(url.pathname));
-  if (!file.startsWith(root)) { res.writeHead(403); return res.end(); }
+  if (url.pathname.startsWith('/api/') && !lan) return api(req, res, url);
+  let file;
+  try { file = path.join(root, decodeURIComponent(url.pathname)); } catch { res.writeHead(400); return res.end(); }
+  // Only these folders, and nothing hidden: .aims.json holds a sign-in token.
+  const parts = path.relative(root, file).split(path.sep);
+  if (!['player', 'samples'].includes(parts[0]) || parts.some((p) => p.startsWith('.'))) { res.writeHead(404); return res.end('Not found'); }
   if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
   fs.readFile(file, (err, body) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
@@ -46,4 +53,9 @@ http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
     res.end(body);
   });
-}).listen(port, () => console.log(`Serving ${root} at http://localhost:${port}/player/`));
+}).listen(port, lan ? undefined : 'localhost', () => {
+  console.log(`Serving ${root} at http://localhost:${port}/player/`);
+  if (!lan) return;
+  const nets = Object.values(require('os').networkInterfaces()).flat().filter((n) => n.family === 'IPv4' && !n.internal);
+  nets.forEach((n) => console.log(`On another device: http://${n.address}:${port}/player/`));
+});
