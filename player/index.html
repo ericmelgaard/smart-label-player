@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart Label Player</title>
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
   :root { --bg: #f4f5f7; --panel: #fff; --text: #1d2330; --muted: #667085; --line: #d9dde5; --accent: #2457d6; --warn: #9a5b00; }
   * { box-sizing: border-box; }
@@ -97,8 +98,7 @@
     drawTabs();
     var daypart = dayparts.filter(function (d) { return d.page === state.page; })[0] || { page: state.page, products: [] };
     $('warnings').textContent = '';
-    try {
-      var result = player.render({ page: daypart.page, products: daypart.products, device: state.input.device });
+    player.render({ page: daypart.page, products: daypart.products, device: state.input.device }).then(function (result) {
       var zoom = Number($('zoom').value);
       result.svg.style.width = (Number(result.svg.getAttribute('width')) * zoom) + 'px';
       result.svg.style.height = (Number(result.svg.getAttribute('height')) * zoom) + 'px';
@@ -114,7 +114,7 @@
         var div = document.createElement('div'); div.className = 'warn'; div.textContent = w; $('warnings').appendChild(div);
       });
       showError(null);
-    } catch (e) { labelEl.textContent = ''; showError(e); }
+    }).catch(function (e) { labelEl.textContent = ''; showError(e); });
   }
 
   $('apply').onclick = function () { if (readInput()) draw(); };

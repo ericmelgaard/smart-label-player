@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Label Compare</title>
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
   :root { --bg: #f4f5f7; --panel: #fff; --text: #1d2330; --muted: #667085; --line: #d9dde5; --accent: #2457d6; --warn: #9a5b00; }
   * { box-sizing: border-box; }
@@ -114,21 +115,20 @@
           ours.innerHTML = '<figcaption>Player</figcaption>';
           var frame = document.createElement('div'); frame.className = 'frame'; frame.style.width = w + 'px'; frame.style.height = h + 'px';
           ours.appendChild(frame);
-          try {
+          pair.appendChild(ours);
+          section.appendChild(pair);
+          $('pages').appendChild(section);
             var drawn = (info.pages.filter(function (p) { return p.page === page; })[0] || { slots: [] }).slots.map(function (s) { return s.slot; });
-            var r = player.render({ page: page, products: products.filter(function (p) { return drawn.indexOf(p.slot) !== -1; }), device: device });
+            player.render({ page: page, products: products.filter(function (p) { return drawn.indexOf(p.slot) !== -1; }), device: device }).then(function (r) {
             r.svg.style.width = w + 'px'; r.svg.style.height = h + 'px';
             if (overlay) {
               var copy = r.svg.cloneNode(true); copy.classList.add('overlay'); aimsFrame.appendChild(copy);
             }
             frame.appendChild(r.svg);
             r.warnings.forEach(function (msg) { var d = document.createElement('div'); d.className = 'warn'; d.textContent = msg; ours.appendChild(d); });
-          } catch (e) {
+          }).catch(function (e) {
             var d = document.createElement('div'); d.className = 'error'; d.textContent = e.message; ours.appendChild(d);
-          }
-          pair.appendChild(ours);
-          section.appendChild(pair);
-          $('pages').appendChild(section);
+          });
         });
         });
       });
